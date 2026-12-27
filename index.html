@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AssetVision AI — Diagnóstico de Cuarto de Máquinas</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #d4af37;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --crit: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 44px; height: 44px; border-radius: 10px; }
+    h1 { font-size: 1.1rem; margin: 0; }
+    .sub { font-size: 0.82rem; color: var(--muted); }
+    .pill {
+      font-size: 0.78rem; padding: 6px 10px; border-radius: 999px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--card-2);
+    }
+    .pill.online { color: var(--ok); border-color: rgba(34,197,94,.4); }
+    .pill.offline { color: var(--warn); border-color: rgba(234,179,8,.4); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+      margin-bottom: 16px;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 6px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-size: 0.95rem;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+    .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button {
+      padding: 11px 14px; border-radius: 10px; border: 0; font-weight: 600; cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .btn-primary { background: var(--accent); color: #062033; }
+    .btn-gold { background: var(--gold); color: #1b1404; }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .preview { margin-top: 12px; max-height: 260px; border-radius: 10px; display: none; width: 100%; object-fit: contain; background: var(--card-2); }
+    .item {
+      display: flex; gap: 12px; align-items: center; justify-content: space-between;
+      padding: 10px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border);
+      margin-top: 10px;
+    }
+    .item img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
+    .badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; background: #334155; }
+    pre { white-space: pre-wrap; background: var(--card-2); padding: 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <img src="icon-192.png" alt="AssetVision AI" />
+        <div>
+          <h1>AssetVision AI</h1>
+          <div class="sub">Diagnóstico de Cuarto de Máquinas · MX / RD / JM</div>
+        </div>
+      </div>
+      <div id="netStatus" class="pill online">En línea</div>
+    </header>
+
+    <section class="card">
+      <div class="row">
+        <div>
+          <label for="hotel">Hotel / Propiedad</label>
+          <input id="hotel" list="hotelsList" placeholder="Ej. Hyatt Ziva Cap Cana" />
+          <datalist id="hotelsList">
+            <option value="Punta Cana — Resort"></option>
+            <option value="Cancún — Resort"></option>
+            <option value="Montego Bay — Resort"></option>
+          </datalist>
+        </div>
+        <div>
+          <label for="equipo">Equipo</label>
+          <select id="equipo">
+            <option>Chiller (Agua Helada)</option>
+            <option>Bomba / VFD</option>
+            <option>HVAC / AHU</option>
+            <option>Caldera</option>
+            <option>Planta Eléctrica</option>
+            <option>Torre de Enfriamiento</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="photoInput">Foto del panel, manómetro o placa</label>
+      <input id="photoInput" type="file" accept="image/*" capture="environment" />
+      <img id="preview" class="preview" alt="Vista previa" />
+
+      <label for="notes">Notas rápidas en sitio</label>
+      <textarea id="notes" placeholder="Ej. Delta T bajo, válvula parcialmente cerrada, ruido en rodamiento..."></textarea>
+
+      <label for="apiKey">Gemini API Key (se guarda solo en este dispositivo)</label>
+      <input id="apiKey" type="password" placeholder="AIza..." />
+
+      <div class="btns">
+        <button class="btn-ghost" id="saveDraftBtn" type="button">Guardar borrador offline</button>
+        <button class="btn-primary" id="analyzeBtn" type="button">Analizar con IA (Gemini)</button>
+        <button class="btn-gold" id="demoBtn" type="button">Ver demo</button>
+      </div>
+      <div id="outputWrap" style="display:none; margin-top:14px;">
+        <label>Resultado / Reporte</label>
+        <pre id="outputText"></pre>
+      </div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>Historial y borradores locales</strong>
+        <button class="btn-ghost" id="clearAllBtn" type="button">Limpiar todo</button>
+      </div>
+      <div id="historyList"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'assetvision_records_v1';
+    const KEY_STORAGE = 'assetvision_gemini_key_v1';
+    let currentPhotoDataUrl = '';
+    let clearConfirm = false;
+
+    const netEl = document.getElementById('netStatus');
+    function updateNet() {
+      const online = navigator.onLine;
+      netEl.textContent = online ? 'En línea' : 'Sin conexión (Offline)';
+      netEl.className = 'pill ' + (online ? 'online' : 'offline');
+    }
+    window.addEventListener('online', updateNet);
+    window.addEventListener('offline', updateNet);
+    updateNet();
+
+    const apiKeyInput = document.getElementById('apiKey');
+    apiKeyInput.value = localStorage.getItem(KEY_STORAGE) || '';
+    apiKeyInput.addEventListener('change', () => localStorage.setItem(KEY_STORAGE, apiKeyInput.value.trim()));
+
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1024;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) { height = Math.round((height * maxDim) / width); width = maxDim; }
+              else { width = Math.round((width * maxDim) / height); height = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width; canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.7));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('photoInput').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      currentPhotoDataUrl = await compressImage(f);
+      const prev = document.getElementById('preview');
+      prev.src = currentPhotoDataUrl;
+      prev.style.display = 'block';
+    });
+
+    function loadRecords() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+    }
+    function saveRecords(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = loadRecords();
+      const box = document.getElementById('historyList');
+      if (!list.length) { box.innerHTML = '<div class="sub" style="margin-top:10px;">Sin registros aún.</div>'; return; }
+      box.innerHTML = list.map((r, i) => `
+        <div class="item">
+          <div style="display:flex; gap:10px; align-items:center;">
+            ${r.photo ? `<img src="${r.photo}" alt="foto" />` : ''}
+            <div>
+              <div><strong>${r.hotel || 'Propiedad sin especificar'}</strong> · ${r.equipo}</div>
+              <div class="sub">${r.date} · <span class="badge">${r.status}</span></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-ghost" onclick="loadRecord(${i})">Abrir</button>
+            <button class="btn-ghost" onclick="deleteRecord(${i})">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.loadRecord = (i) => {
+      const r = loadRecords()[i];
+      if (!r) return;
+      document.getElementById('hotel').value = r.hotel || '';
+      document.getElementById('equipo').value = r.equipo || 'Chiller (Agua Helada)';
+      document.getElementById('notes').value = r.notes || '';
+      currentPhotoDataUrl = r.photo || '';
+      const prev = document.getElementById('preview');
+      if (currentPhotoDataUrl) { prev.src = currentPhotoDataUrl; prev.style.display = 'block'; }
+      else { prev.style.display = 'none'; }
+      if (r.report) {
+        document.getElementById('outputWrap').style.display = 'block';
+        document.getElementById('outputText').textContent = r.report;
+      }
+    };
+
+    window.deleteRecord = (i) => {
+      const list = loadRecords();
+      list.splice(i, 1);
+      saveRecords(list);
+    };
+
+    document.getElementById('saveDraftBtn').addEventListener('click', () => {
+      const list = loadRecords();
+      list.unshift({
+        date: new Date().toLocaleString(),
+        hotel: document.getElementById('hotel').value.trim(),
+        equipo: document.getElementById('equipo').value,
+        notes: document.getElementById('notes').value.trim(),
+        photo: currentPhotoDataUrl,
+        status: 'Borrador - Pendiente IA',
+        report: ''
+      });
+      saveRecords(list);
+      alert('Borrador guardado localmente.');
+    });
+
+    document.getElementById('demoBtn').addEventListener('click', () => {
+      const demo = `SEMÁFORO: ATENCIÓN (AMARILLO)
+EQUIPO: Chiller (Agua Helada)
+LECTURAS: Suministro 6.2°C / Retorno 8.1°C (Delta T ~1.9°C - bajo)
+QUICK WINS (SIN CAPEX): Verificar balanceo de válvulas y limpieza de filtros/serpentines.
+PREVENTIVO / CAPEX: Evaluar VFD en bombas primarias si persiste el bajo Delta T.`;
+      document.getElementById('outputWrap').style.display = 'block';
+      document.getElementById('outputText').textContent = demo;
+    });
+
+    document.getElementById('analyzeBtn').addEventListener('click', async () => {
+      const key = apiKeyInput.value.trim();
+      if (!navigator.onLine) return alert('Sin conexión. Guarda un borrador offline y analiza al recuperar señal.');
+      if (!key) return alert('Ingresa tu Gemini API Key para analizar.');
+      if (!currentPhotoDataUrl) return alert('Selecciona o toma una foto primero.');
+
+      const base64 = currentPhotoDataUrl.split(',')[1];
+      const prompt = `Actúa como Director de Mantenimiento Regional (Asset Management) hotelero. Analiza esta foto de ${document.getElementById('equipo').value} en ${document.getElementById('hotel').value || 'hotel'}. Notas: ${document.getElementById('notes').value || 'ninguna'}. Devuelve Semáforo (Óptimo/Atención/Crítico), Lecturas detectadas, Quick Wins sin CAPEX, Preventivo/CAPEX y Resumen ejecutivo.`;
+
+      const outWrap = document.getElementById('outputWrap');
+      const outText = document.getElementById('outputText');
+      outWrap.style.display = 'block';
+      outText.textContent = 'Analizando con Gemini...';
+
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64 } }] }]
+          })
+        });
+        const data = await resp.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(data, null, 2);
+        outText.textContent = text;
+        const list = loadRecords();
+        list.unshift({
+          date: new Date().toLocaleString(),
+          hotel: document.getElementById('hotel').value.trim(),
+          equipo: document.getElementById('equipo').value,
+          notes: document.getElementById('notes').value.trim(),
+          photo: currentPhotoDataUrl,
+          status: 'Analizado IA',
+          report: text
+        });
+        saveRecords(list);
+      } catch (err) {
+        outText.textContent = 'Error al consultar Gemini: ' + err.message;
+      }
+    });
+
+    document.getElementById('clearAllBtn').addEventListener('click', (e) => {
+      if (!clearConfirm) {
+        clearConfirm = true;
+        e.target.textContent = 'Confirmar limpiar';
+        setTimeout(() => { clearConfirm = false; e.target.textContent = 'Limpiar todo'; }, 3000);
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+      clearConfirm = false;
+      e.target.textContent = 'Limpiar todo';
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+    renderHistory();
+  </script>
+</body>
+</html>
